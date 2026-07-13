@@ -4,7 +4,9 @@ import 'dart:convert';
 
 // import your dashboards
 import '../agent/agent_dashboard.dart';
+import '../agent/registerPage.dart';
 import '../assistant/assistant_dashboard.dart';
+import '../customer/pages/customer_dashboard.dart';
 import '../reconcile_day/close_day_page.dart';
 import '../reconcile_day/open_day_page.dart' show OpenDayPage;
 
@@ -175,6 +177,25 @@ class _LoginPageState extends State<LoginPage> {
               child: const Text("Login"),
             ),
           ),
+
+          const SizedBox(height: 16),
+          TextButton(
+            onPressed: () {
+              // Navigate to the password recovery page
+            },
+            child: const Text("Forgot Password?"),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () {
+              // Navigate to the registration page
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => RegisterPage()),
+              );
+            },
+            child: const Text("Don't have an account? Register"),
+          ),
         ],
       ),
     );
@@ -201,12 +222,47 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     try {
-      final response = await http.post(
-        Uri.parse("http://127.0.0.1:8000/api/login"),
+      // Check customer login from simulation network API
+      final customerResponse = await http.post(
+        Uri.parse("http://127.0.0.1:8001/api/customer/login"),
+
         headers: {
           "Content-Type": "application/json",
           "Accept": "application/json",
         },
+
+        body: jsonEncode({"phone": username, "password": password}),
+      );
+
+      if (customerResponse.statusCode == 200) {
+        final customerData = jsonDecode(customerResponse.body);
+
+        usernameController.clear();
+        passwordController.clear();
+
+        if (!mounted) return;
+
+        Navigator.pushReplacement(
+          context,
+
+          MaterialPageRoute(
+            builder: (_) =>
+                CustomerDashboard(customer: customerData['customer']),
+          ),
+        );
+
+        return;
+      }
+
+      // Check agent and assistant login from AMS API
+      final response = await http.post(
+        Uri.parse("http://127.0.0.1:8000/api/login"),
+
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+
         body: jsonEncode({"username": username, "password": password}),
       );
 
@@ -214,23 +270,27 @@ class _LoginPageState extends State<LoginPage> {
 
       if (response.statusCode == 200) {
         String nextStep = data['next_step'];
+
         String token = data['token'];
+
         Map user = data['user'];
-        
 
         usernameController.clear();
         passwordController.clear();
 
         if (!mounted) return;
 
-        // 🔥 NAVIGATION LOGIC
+        // Navigate user based on required next step
         if (nextStep == 'open_day') {
           Navigator.pushReplacement(
             context,
+
             MaterialPageRoute(
               builder: (_) => OpenDayPage(
                 token: token,
+
                 userName: user['username'],
+
                 role: user['role'],
               ),
             ),
@@ -238,15 +298,22 @@ class _LoginPageState extends State<LoginPage> {
         } else if (nextStep == 'close_day') {
           Navigator.pushReplacement(
             context,
+
             MaterialPageRoute(
-              builder: (_) =>
-                  CloseDayPage(token: token, userName: user['username'], role: user['role']),
+              builder: (_) => CloseDayPage(
+                token: token,
+
+                userName: user['username'],
+
+                role: user['role'],
+              ),
             ),
           );
         } else {
           if (user['role'] == 'agent') {
             Navigator.pushReplacement(
               context,
+
               MaterialPageRoute(
                 builder: (_) =>
                     AgentDashboard(token: token, userName: user['username']),
@@ -255,9 +322,11 @@ class _LoginPageState extends State<LoginPage> {
           } else if (user['role'] == 'assistant') {
             Navigator.pushReplacement(
               context,
+
               MaterialPageRoute(
                 builder: (_) => AssistantDashboard(
                   token: token,
+
                   userName: user['username'],
                 ),
               ),
@@ -268,6 +337,7 @@ class _LoginPageState extends State<LoginPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(data["message"] ?? "Login failed"),
+
             backgroundColor: Colors.red,
           ),
         );

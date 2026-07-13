@@ -23,49 +23,60 @@ class CloseDayPage extends StatefulWidget {
 
 class _CloseDayPageState extends State<CloseDayPage> {
   final TextEditingController cashController = TextEditingController();
-  // final TextEditingController floatController = TextEditingController();
   final TextEditingController reasonController = TextEditingController();
 
   bool isLoading = false;
   bool hasDiscrepancy = false;
 
+  // baada ya amount kutumwa na difference kupatikana
+  bool showReasonOnly = false;
+
   Future<void> closeDay() async {
-    if (cashController.text.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Enter cash")));
-      return;
+    // STEP ONE: KUINGIZA CASH
+    if (!showReasonOnly) {
+      if (cashController.text.trim().isEmpty) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Enter cash")));
+        return;
+      }
+
+      final cash = double.tryParse(cashController.text);
+
+      if (cash == null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Enter valid amount")));
+        return;
+      }
     }
 
-    // cash validation
-    final closingCash = double.tryParse(cashController.text);
-
-    if (closingCash == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Enter valid amount")));
-      return;
-    }
-
-    if (hasDiscrepancy && reasonController.text.trim().isEmpty) {
+    // STEP TWO: REASON
+    if (showReasonOnly && reasonController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Provide discrepancy reason")),
       );
+
       return;
     }
 
-    setState(() => isLoading = true);
+    setState(() {
+      isLoading = true;
+    });
 
     try {
       final response = await http.post(
         Uri.parse("http://127.0.0.1:8000/api/close-day"),
+
         headers: {
           "Content-Type": "application/json",
           "Accept": "application/json",
           "Authorization": "Bearer ${widget.token}",
         },
+
         body: jsonEncode({
-          "closing_cash_balance": closingCash,
+          "closing_cash_balance": double.parse(cashController.text),
+
           "discrepancy_reason": reasonController.text.trim(),
         }),
       );
@@ -73,18 +84,39 @@ class _CloseDayPageState extends State<CloseDayPage> {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
+        if (data['discrepancy'] == true) {
+          setState(() {
+            showReasonOnly = true;
+            hasDiscrepancy = true;
+          });
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Difference found. Provide reason"),
+
+              backgroundColor: Colors.orange,
+            ),
+          );
+
+          return;
+        }
+
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(data['message']),
+            content: Text(data['message'] ?? "Day closed successfully"),
+
             backgroundColor: Colors.green,
           ),
         );
 
+        // redirect dashboard
+
         if (widget.role == "agent") {
           Navigator.pushReplacement(
             context,
+
             MaterialPageRoute(
               builder: (_) => AgentDashboard(
                 token: widget.token,
@@ -95,6 +127,7 @@ class _CloseDayPageState extends State<CloseDayPage> {
         } else {
           Navigator.pushReplacement(
             context,
+
             MaterialPageRoute(
               builder: (_) => AssistantDashboard(
                 token: widget.token,
@@ -114,7 +147,9 @@ class _CloseDayPageState extends State<CloseDayPage> {
       ).showSnackBar(SnackBar(content: Text("Error: $e")));
     }
 
-    setState(() => isLoading = false);
+    setState(() {
+      isLoading = false;
+    });
   }
 
   @override
@@ -125,15 +160,18 @@ class _CloseDayPageState extends State<CloseDayPage> {
       body: Center(
         child: Container(
           width: 450,
+
           padding: const EdgeInsets.all(20),
 
           decoration: BoxDecoration(
             color: Colors.white,
+
             borderRadius: BorderRadius.circular(15),
           ),
 
           child: Column(
             mainAxisSize: MainAxisSize.min,
+
             children: [
               const Icon(Icons.lock_clock, size: 60, color: Color(0xFF0A2F35)),
 
@@ -141,6 +179,7 @@ class _CloseDayPageState extends State<CloseDayPage> {
 
               const Text(
                 "CLOSE BUSINESS DAY",
+
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
 
@@ -150,40 +189,39 @@ class _CloseDayPageState extends State<CloseDayPage> {
 
               const SizedBox(height: 20),
 
-              TextField(
-                controller: cashController,
-                keyboardType: TextInputType.number,
+              // CASH INPUT
+              if (!showReasonOnly)
+                TextField(
+                  controller: cashController,
 
-                decoration: const InputDecoration(
-                  labelText: "Closing Cash Balance",
-                  border: OutlineInputBorder(),
+                  keyboardType: TextInputType.number,
+
+                  decoration: const InputDecoration(
+                    labelText: "Closing Cash Balance",
+
+                    border: OutlineInputBorder(),
+                  ),
                 ),
-              ),
 
               const SizedBox(height: 15),
 
-              // TextField(
-              //   controller: floatController,
-              //   keyboardType: TextInputType.number,
+              // SWITCH ONLY FIRST STEP
+              if (!showReasonOnly)
+                SwitchListTile(
+                  value: hasDiscrepancy,
 
-              //   decoration: const InputDecoration(
-              //     labelText: "Closing Float Balance",
-              //     border: OutlineInputBorder(),
-              //   ),
-              // ),
-              const SizedBox(height: 15),
+                  activeColor: Colors.red,
 
-              SwitchListTile(
-                value: hasDiscrepancy,
-                activeColor: Colors.red,
-                title: const Text("Discrepancy Found?"),
-                onChanged: (value) {
-                  setState(() {
-                    hasDiscrepancy = value;
-                  });
-                },
-              ),
+                  title: const Text("Discrepancy Found?"),
 
+                  onChanged: (value) {
+                    setState(() {
+                      hasDiscrepancy = value;
+                    });
+                  },
+                ),
+
+              // REASON FIELD
               if (hasDiscrepancy)
                 Column(
                   children: [
@@ -191,10 +229,12 @@ class _CloseDayPageState extends State<CloseDayPage> {
 
                     TextField(
                       controller: reasonController,
+
                       maxLines: 3,
 
                       decoration: const InputDecoration(
                         labelText: "Discrepancy Reason",
+
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -205,6 +245,7 @@ class _CloseDayPageState extends State<CloseDayPage> {
 
               SizedBox(
                 width: double.infinity,
+
                 height: 50,
 
                 child: ElevatedButton(
@@ -214,15 +255,13 @@ class _CloseDayPageState extends State<CloseDayPage> {
 
                   child: isLoading
                       ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text("CLOSE DAY"),
-                  // alteranative ya juu
-                  // child: const Text(
-                  //   "CLOSE DAY",
-                  //   style: TextStyle(
-                  //     color: Colors.white,
-                  //     fontWeight: FontWeight.bold,
-                  //   ),
-                  // ),
+                      : const Text(
+                          "CLOSE DAY",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ),
             ],
@@ -232,11 +271,12 @@ class _CloseDayPageState extends State<CloseDayPage> {
     );
   }
 
-  // dispose
   @override
   void dispose() {
     cashController.dispose();
+
     reasonController.dispose();
+
     super.dispose();
   }
 }

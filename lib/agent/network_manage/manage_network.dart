@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 import '../../transaction/transation_menu_page.dart';
+import '../../transaction/network_transaction_history_page.dart';
 
 class NetworkPage extends StatefulWidget {
   final String token;
@@ -49,6 +50,7 @@ class _NetworkPageState extends State<NetworkPage>
   // send to simulated automatically add security
   String nationalId = "";
   String businessLicense = "";
+  String tinNumber = "";
 
   @override
   void initState() {
@@ -98,7 +100,7 @@ class _NetworkPageState extends State<NetworkPage>
           tabs: const [
             Tab(text: "View"),
             Tab(text: "Add"),
-            Tab(text: "Update"),
+            // Tab(text: "Update"),
           ],
         ),
       ),
@@ -125,112 +127,26 @@ class _NetworkPageState extends State<NetworkPage>
     if (networkAccounts.isEmpty) {
       return const Center(child: Text("No network accounts available"));
     }
+    return RefreshIndicator(
+      onRefresh: getNetworks,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          buildSummary(),
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(15),
+          const SizedBox(height: 20),
 
-      itemCount: networkAccounts.length,
+          buildSearch(),
 
-      itemBuilder: (context, index) {
-        final item = networkAccounts[index];
+          const SizedBox(height: 20),
 
-        return Card(
-          elevation: 4,
+          ...networkAccounts.map((item) {
+            return buildNetworkCard(item);
+          }).toList(),
 
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-          ),
-
-          child: Padding(
-            padding: const EdgeInsets.all(15),
-
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0A2F35),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-
-                      child: const Icon(Icons.wifi, color: Colors.white),
-                    ),
-
-                    const SizedBox(width: 15),
-
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-
-                        children: [
-                          Text(
-                            item["network_name"]?.toString() ?? "",
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          const SizedBox(height: 5),
-
-                          Text(
-                            item["network_account_name"]?.toString() ?? "",
-                            style: const TextStyle(color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 15),
-
-                const Divider(),
-
-                infoRow("Agent Code", item["agent_code"]?.toString() ?? ""),
-
-                infoRow("Phone", item["registered_phone"]?.toString() ?? ""),
-
-                infoRow(
-                  "Float",
-                  item["current_float_balance"]?.toString() ?? "0",
-                ),
-                const SizedBox(height: 15),
-
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    icon: const Icon(Icons.send),
-                    label: const Text("Make Transaction"),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.orange,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => TransactionMenuPage(
-                            token: widget.token,
-                            account: item,
-                          ),
-                        ),
-                      );
-
-                      getNetworks();
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+          const SizedBox(height: 30),
+        ],
+      ),
     );
   }
 
@@ -337,6 +253,11 @@ class _NetworkPageState extends State<NetworkPage>
                       ),
 
                       infoRow(
+                        "Service Brand",
+                        verifiedData!['service_brand']?.toString() ?? '',
+                      ),
+
+                      infoRow(
                         "Phone",
                         verifiedData!['phone']?.toString() ?? '',
                       ),
@@ -429,7 +350,7 @@ class _NetworkPageState extends State<NetworkPage>
                   selected["network_name"]?.toString() ?? "";
 
               accountNameController.text =
-                  selected["network_account_name"]?.toString() ?? "";
+                  selected["service_brand"]?.toString() ?? "";
 
               phoneController.text =
                   selected["registered_phone"]?.toString() ?? "";
@@ -575,6 +496,8 @@ class _NetworkPageState extends State<NetworkPage>
         setState(() {
           nationalId = data["national_id"] ?? "";
           businessLicense = data["business_license"] ?? "";
+          tinNumber = data["tin_number"] ?? "";
+
         });
       }
     } catch (e) {
@@ -614,6 +537,7 @@ class _NetworkPageState extends State<NetworkPage>
           "agent_account_password": agentAccountPsswd.text.trim(),
           "national_id": nationalId,
           "business_license": businessLicense,
+          "tin_number": tinNumber,
         }),
       );
 
@@ -746,5 +670,279 @@ class _NetworkPageState extends State<NetworkPage>
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget buildSummary() {
+    double totalFloat = 0;
+
+    for (var item in networkAccounts) {
+      totalFloat +=
+          double.tryParse(item["current_float_balance"].toString()) ?? 0;
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: summaryCard(
+            "Networks",
+
+            networkAccounts.length.toString(),
+
+            Icons.wifi,
+
+            Colors.blue,
+          ),
+        ),
+
+        const SizedBox(width: 10),
+
+        Expanded(
+          child: summaryCard(
+            "Float",
+
+            "TZS ${totalFloat.toStringAsFixed(0)}",
+
+            Icons.account_balance_wallet,
+
+            Colors.green,
+          ),
+        ),
+
+        const SizedBox(width: 10),
+
+        Expanded(
+          child: summaryCard(
+            "Active",
+
+            networkAccounts.length.toString(),
+
+            Icons.check_circle,
+
+            Colors.orange,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget summaryCard(String title, String value, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+
+        borderRadius: BorderRadius.circular(18),
+
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black12,
+
+            blurRadius: 10,
+
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+
+      child: Column(
+        children: [
+          CircleAvatar(
+            backgroundColor: color.withOpacity(.15),
+
+            child: Icon(icon, color: color),
+          ),
+
+          const SizedBox(height: 10),
+
+          Text(
+            value,
+
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+
+          const SizedBox(height: 5),
+
+          Text(title, style: TextStyle(color: Colors.grey.shade700)),
+        ],
+      ),
+    );
+  }
+
+  Widget buildSearch() {
+    return TextField(
+      decoration: InputDecoration(
+        hintText: "Search network...",
+
+        prefixIcon: const Icon(Icons.search),
+
+        filled: true,
+
+        fillColor: Colors.white,
+
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  Widget buildNetworkCard(Map<String, dynamic> item) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 18),
+
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+
+      elevation: 3,
+
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+
+                  backgroundColor: Colors.green.shade100,
+
+                  child: const Icon(Icons.wifi, color: Colors.green),
+                ),
+
+                const SizedBox(width: 15),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+
+                    children: [
+                      Text(
+                        item["network_name"],
+
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+
+                          fontSize: 18,
+                        ),
+                      ),
+
+                      Text(
+                        item["service_brand"] ?? "",
+
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
+                ),
+
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+
+                    vertical: 5,
+                  ),
+
+                  decoration: BoxDecoration(
+                    color: Colors.green,
+
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+
+                  child: const Text(
+                    "ACTIVE",
+
+                    style: TextStyle(
+                      color: Colors.white,
+
+                      fontWeight: FontWeight.bold,
+
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 18),
+
+            infoRow("Agent Code", item["agent_code"]?.toString() ?? ""),
+            infoRow("Service Brand", item["service_brand"]?.toString() ?? ""),
+            infoRow("Phone", item["registered_phone"]?.toString() ?? ""),
+
+            infoRow("Float", "TZS ${item["current_float_balance"] ?? 0}"),
+            const SizedBox(height: 20),
+
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+
+                        MaterialPageRoute(
+                          builder: (_) => TransactionMenuPage(
+                            token: widget.token,
+
+                            account: item,
+                          ),
+                        ),
+                      );
+                    },
+
+                    icon: const Icon(Icons.send),
+
+                    label: const Text("Transaction"),
+
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.orange,
+
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(width: 10),
+
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+
+                        MaterialPageRoute(
+                          builder: (_) => NetworkTransactionHistoryPage(
+                            token: widget.token,
+
+                            networkAccountId: item["id"],
+
+                            networkName: item["network_name"]?.toString() ?? "",
+                          ),
+                        ),
+                      );
+                    },
+
+                    icon: const Icon(Icons.history),
+
+                    label: const Text("History"),
+
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xff0A2F35),
+
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

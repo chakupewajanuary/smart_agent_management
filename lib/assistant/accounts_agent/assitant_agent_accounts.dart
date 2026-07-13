@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../../transaction/transation_menu_page.dart';
+import '../../transaction/network_transaction_history_page.dart';
 
 class AssitantAgentAccounts extends StatefulWidget {
   final String token;
@@ -246,6 +247,35 @@ class _AssitantAgentAccountsState extends State<AssitantAgentAccounts> {
                                     borderRadius: BorderRadius.circular(15),
                                   ),
                                 ),
+                              ),
+                            ),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                icon: const Icon(Icons.receipt_long),
+                                label: const Text("History"),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xff0A2F35),
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: () async {
+                                  final result = await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          NetworkTransactionHistoryPage(
+                                            token: widget.token,
+                                            networkAccountId: account["id"],
+                                            networkName: account["network_name"],
+                                          ),
+                                    ),
+                                  );
+
+                                  if (result == true) {
+                                    // refresh if needed
+                                    getNetworkAgentAccounts();
+                                  }
+                                },
                               ),
                             ),
                           ],

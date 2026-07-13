@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:flutter/services.dart';
+
+import '../screens/login_screen.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -20,6 +23,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final nationalIDController = TextEditingController();
   final businessLicenseController = TextEditingController();
   final passwordController = TextEditingController();
+  final tinNumberController = TextEditingController();
 
   // Errors
   String? fullnameError;
@@ -31,6 +35,7 @@ class _RegisterPageState extends State<RegisterPage> {
   String? nationalIDError;
   String? businessLicenseError;
   String? passwordError;
+  String? tinNumberError;
 
   bool isLoading = false;
   bool hidePassword = true;
@@ -46,6 +51,7 @@ class _RegisterPageState extends State<RegisterPage> {
       nationalIDError = null;
       businessLicenseError = null;
       passwordError = null;
+      tinNumberError = null;
     });
 
     bool hasError = false;
@@ -82,22 +88,67 @@ class _RegisterPageState extends State<RegisterPage> {
       businessnameError = "Business name is required";
       hasError = true;
     }
+
+    // national ID validation
     if (nationalIDController.text.trim().isEmpty) {
-      nationalIDError = "National ID(NIDA) is required";
+      nationalIDError = "National ID (NIDA) is required";
       hasError = true;
+    } else {
+      final nidaRegex = RegExp(r'^[0-9]{8}-[0-9]{5}-[0-9]{5}-[0-9]{2}$');
+
+      if (!nidaRegex.hasMatch(nationalIDController.text.trim())) {
+        nationalIDError =
+            "Invalid NIDA format.\nExample: 19981234-12345-12345-12";
+        hasError = true;
+      }
+    }
+    // TIN number validation
+    // TIN Number Validation
+    if (tinNumberController.text.trim().isEmpty) {
+      tinNumberError = "TIN Number is required";
+      hasError = true;
+    } else {
+      final tinRegex = RegExp(r'^[0-9]{3}-[0-9]{3}-[0-9]{3}$');
+
+      if (!tinRegex.hasMatch(tinNumberController.text.trim())) {
+        tinNumberError = "Invalid TIN format.\nExample: 123-456-789";
+        hasError = true;
+      }
     }
 
+    // business license validation
+
+    // Business License Validation
     if (businessLicenseController.text.trim().isEmpty) {
       businessLicenseError = "Business License is required";
       hasError = true;
+    } else {
+      final businessLicenseRegex = RegExp(r'^BLA-[A-Z]{3}-\d{4}-\d{6}$');
+
+      if (!businessLicenseRegex.hasMatch(
+        businessLicenseController.text.trim(),
+      )) {
+        businessLicenseError =
+            "Invalid Business License.\nExample: BLA-MOR-2026-000123";
+        hasError = true;
+      }
     }
 
+    // Password Validation
     if (passwordController.text.isEmpty) {
       passwordError = "Password is required";
       hasError = true;
-    } else if (passwordController.text.length < 6) {
-      passwordError = "Minimum 6 characters required";
-      hasError = true;
+    } else {
+      // At least 6 characters, uppercase, lowercase, number and special character
+      final passwordRegex = RegExp(
+        r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&^#()_+\-=\[\]{};:"\\|,.<>\/~`]).{6,}$',
+      );
+
+      if (!passwordRegex.hasMatch(passwordController.text)) {
+        passwordError =
+            "Use at least 6 characters including uppercase, lowercase, number and special character.\nExample: Janu@7899";
+        hasError = true;
+      }
     }
 
     setState(() {});
@@ -121,6 +172,7 @@ class _RegisterPageState extends State<RegisterPage> {
           "business_name": businessnameController.text.trim(),
           "national_id": nationalIDController.text.trim(),
           "business_license": businessLicenseController.text.trim(),
+          "tin_number": tinNumberController.text.trim(),
           "password": passwordController.text,
         }),
       );
@@ -145,6 +197,10 @@ class _RegisterPageState extends State<RegisterPage> {
           emailError = errors["email"]?.first;
           phoneError = errors["phone"]?.first;
           locationError = errors["location"]?.first;
+          businessnameError = errors["business_name"]?.first;
+          nationalIDError = errors["national_id"]?.first;
+          businessLicenseError = errors["business_license"]?.first;
+          tinNumberError = errors["tin_number"]?.first;
           passwordError = errors["password"]?.first;
         });
       } else {
@@ -266,21 +322,61 @@ class _RegisterPageState extends State<RegisterPage> {
                       Icons.near_me_disabled,
                       businessnameError,
                     ),
+                    const SizedBox(height: 16),
+
                     // nation id
-                    buildField(
-                      nationalIDController,
-                      "National Id",
-                      Icons.person_pin_outlined,
-                      nationalIDError,
+                    TextField(
+                      controller: nationalIDController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        NidaInputFormatter(),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: "National ID",
+                        prefixIcon: Icon(Icons.badge),
+                        errorText: nationalIDError,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
                     ),
+                    const SizedBox(height: 16),
+
                     // business license
-                    
-                    buildField(
-                      businessLicenseController,
-                      "Business Lisence",
-                      Icons.line_style_outlined,
-                      businessLicenseError,
+                    TextField(
+                      controller: businessLicenseController,
+                      keyboardType: TextInputType.text,
+                      textCapitalization: TextCapitalization.characters,
+                      inputFormatters: [BusinessLicenseInputFormatter()],
+                      decoration: InputDecoration(
+                        labelText: "Business License",
+                        hintText: "BLA-MOR-2026-000123",
+                        prefixIcon: const Icon(Icons.badge),
+                        errorText: businessLicenseError,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
                     ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: tinNumberController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        TinInputFormatter(),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: "TIN Number",
+                        prefixIcon: const Icon(Icons.numbers),
+                        errorText: tinNumberError,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
 
                     // PASSWORD FIELD (special)
                     TextField(
@@ -333,6 +429,24 @@ class _RegisterPageState extends State<RegisterPage> {
                             : const Text("Create Account"),
                       ),
                     ),
+
+                    const SizedBox(height: 10),
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text("Already have an account?"),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => LoginPage()),
+                            );
+                          },
+                          child: const Text("Login"),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -340,6 +454,96 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class NidaInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    String text = newValue.text.replaceAll('-', '');
+
+    if (text.length > 20) {
+      text = text.substring(0, 20);
+    }
+
+    String formatted = '';
+
+    for (int i = 0; i < text.length; i++) {
+      formatted += text[i];
+
+      if (i == 7 || i == 12 || i == 17) {
+        if (i != text.length - 1) {
+          formatted += '-';
+        }
+      }
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
+
+class TinInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    String text = newValue.text.replaceAll('-', '');
+
+    if (text.length > 9) {
+      text = text.substring(0, 9);
+    }
+
+    String formatted = '';
+
+    for (int i = 0; i < text.length; i++) {
+      formatted += text[i];
+
+      if ((i == 2 || i == 5) && i != text.length - 1) {
+        formatted += '-';
+      }
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
+
+class BusinessLicenseInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    String text = newValue.text.toUpperCase().replaceAll('-', '');
+
+    // Maximum characters: BLA + MOR + 2026 + 000123 = 16
+    if (text.length > 16) {
+      text = text.substring(0, 16);
+    }
+
+    String formatted = "";
+
+    for (int i = 0; i < text.length; i++) {
+      formatted += text[i];
+
+      if ((i == 2 || i == 5 || i == 9) && i != text.length - 1) {
+        formatted += "-";
+      }
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
     );
   }
 }

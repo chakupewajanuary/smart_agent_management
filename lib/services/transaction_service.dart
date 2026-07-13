@@ -1,4 +1,5 @@
 import '../models/transaction_request.dart';
+import '../models/transaction_history_model.dart';
 
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -17,8 +18,10 @@ class TransactionService {
     "Ttcl": ["073"],
   };
 
-  Future<void> submitTransaction(TransactionRequest request) async {
-    print("submitTransaction called");
+  Future<Map<String, dynamic>> submitTransaction(
+    TransactionRequest request,
+  ) async {
+    // print("submitTransaction called");
 
     if (request.customerPhone.isEmpty) {
       throw Exception("Phone number is required");
@@ -44,7 +47,7 @@ class TransactionService {
       );
     }
 
-    print("Phone validation passed");
+    // print("Phone validation passed");
 
     if (request.serviceType.isEmpty) {
       throw Exception("Select service type");
@@ -84,6 +87,9 @@ class TransactionService {
     }
 
     await saveHistory(request, data);
+
+    // return transaction details for success popup
+    return data["data"];
   }
 
   // kwaajili ya kusave transaction history details kwenye database ya app
@@ -135,5 +141,89 @@ class TransactionService {
     }
 
     return data["data"];
+  }
+
+  // load all transactions for a specific network account
+  Future<List<TransactionHistoryModel>> getNetworkTransactions({
+    required String token,
+    required int networkAccountId,
+  }) async {
+    final response = await http.get(
+      Uri.parse(
+        "http://127.0.0.1:8000/api/network-transactions/$networkAccountId",
+      ),
+      headers: {"Accept": "application/json", "Authorization": "Bearer $token"},
+    );
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode != 200) {
+      throw Exception(data["message"] ?? "Failed to load transactions");
+    }
+
+    final List list = data["data"];
+
+    return list.map((e) => TransactionHistoryModel.fromJson(e)).toList();
+  }
+
+  // load a single transaction details
+  Future<TransactionHistoryModel> getTransactionDetails({
+    required String token,
+    required int transactionId,
+  }) async {
+    final response = await http.get(
+      Uri.parse("http://127.0.0.1:8000/api/transaction-details/$transactionId"),
+      headers: {"Accept": "application/json", "Authorization": "Bearer $token"},
+    );
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode != 200) {
+      throw Exception(data["message"] ?? "Transaction not found");
+    }
+
+    return TransactionHistoryModel.fromJson(data["data"]);
+  }
+
+  // reverse completed transaction
+  Future<String> reverseTransaction({
+    required String token,
+    required String receiptNo,
+  }) async {
+    // first reverse on simulation database
+    final simulationResponse = await http.post(
+      Uri.parse("http://127.0.0.1:8001/api/reverse-transaction"),
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+      },
+      body: jsonEncode({"receipt_no": receiptNo}),
+    );
+
+    final simulationData = jsonDecode(simulationResponse.body);
+
+    if (simulationResponse.statusCode != 200 ||
+        simulationData["success"] != true) {
+      throw Exception(simulationData["message"] ?? "Simulation reverse failed");
+    }
+
+    // after simulation success update local database
+    final localResponse = await http.post(
+      Uri.parse("http://127.0.0.1:8000/api/reverse-transaction-history"),
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "Authorization": "Bearer $token",
+      },
+      body: jsonEncode({"receipt_no": receiptNo}),
+    );
+
+    final localData = jsonDecode(localResponse.body);
+
+    if (localResponse.statusCode != 200 || localData["success"] != true) {
+      throw Exception(localData["message"] ?? "Local reverse failed");
+    }
+
+    return localData["message"];
   }
 }
