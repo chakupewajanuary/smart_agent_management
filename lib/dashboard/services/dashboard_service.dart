@@ -5,9 +5,10 @@ import 'package:http/http.dart' as http;
 import '../models/agent_dashboard_model.dart';
 import '../models/assistant_dashboard_model.dart';
 import '../models/admin_dashboard_model.dart';
+import '../../API/config/api_config.dart';
 
 class DashboardService {
-  static const String baseUrl = "http://127.0.0.1:8000/api";
+  static const String baseUrl = "${ApiConfig.amsApi}";
 
   // agent dashboard
   Future<DashboardModel> getDashboardSummary(String token) async {

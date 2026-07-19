@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../services/customer_service.dart';
+import '../../API/config/api_config.dart';
 
 class CustomerTransactionHistory extends StatefulWidget {
   final Map customer;
@@ -32,7 +34,7 @@ class _CustomerTransactionHistoryState
 
     try {
       final response = await http.post(
-        Uri.parse("http://127.0.0.1:8001/api/customer/transactions"),
+        Uri.parse("${ApiConfig.simulationApi}/customer/transactions"),
 
         headers: {
           "Content-Type": "application/json",

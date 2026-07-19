@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import '../../transaction/transation_menu_page.dart';
 import '../../transaction/network_transaction_history_page.dart';
+import '../../../API/config/api_config.dart';
 
 class NetworkPage extends StatefulWidget {
   final String token;
@@ -19,10 +20,10 @@ class _NetworkPageState extends State<NetworkPage>
   late TabController _tabController;
 
   // local backend
-  final String baseUrl = "http://127.0.0.1:8000/api";
+  // final String baseUrl = "${ApiConfig.amsApi}";
 
   // simulation api
-  final String simulationUrl = "http://127.0.0.1:8001/api/verify-agent-account";
+  final String simulationUrl = "${ApiConfig.simulationApi}/verify-agent-account";
 
   bool loading = false;
   bool verifying = false;
@@ -459,7 +460,7 @@ class _NetworkPageState extends State<NetworkPage>
   Future<void> getNetworks() async {
     try {
       final response = await http.get(
-        Uri.parse("$baseUrl/networks"),
+        Uri.parse("${ApiConfig.amsApi}/networks"),
 
         headers: {
           "Accept": "application/json",
@@ -483,7 +484,7 @@ class _NetworkPageState extends State<NetworkPage>
   Future<void> loadAgentProfile() async {
     try {
       final response = await http.get(
-        Uri.parse("$baseUrl/agent-profile"),
+        Uri.parse("${ApiConfig.amsApi}/agent-profile"),
         headers: {
           "Accept": "application/json",
           "Authorization": "Bearer ${widget.token}",
@@ -575,7 +576,7 @@ class _NetworkPageState extends State<NetworkPage>
 
     try {
       final response = await http.post(
-        Uri.parse("$baseUrl/store-network-account"),
+        Uri.parse("${ApiConfig.amsApi}/store-network-account"),
 
         headers: {
           "Content-Type": "application/json",
@@ -632,7 +633,7 @@ class _NetworkPageState extends State<NetworkPage>
 
     try {
       final response = await http.put(
-        Uri.parse("$baseUrl/networks/$selectedId"),
+        Uri.parse("${ApiConfig.amsApi}/networks/$selectedId"),
 
         headers: {
           "Content-Type": "application/json",

@@ -2,9 +2,12 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/notification_model.dart';
+// import '../services/notification_service.dart';
+// import '../services/notification_service.dart';
+import '../API/config/api_config.dart';
 
 class NotificationService {
-  final String baseUrl = "http://127.0.0.1:8000/api";
+  final String baseUrl = "${ApiConfig.amsApi}";
 
   Future<List<NotificationModel>> getNotifications({
     required String token,

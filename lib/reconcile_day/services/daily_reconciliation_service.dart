@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../../API/config/api_config.dart';
 
 class DailyReconciliationService {
 
@@ -10,7 +11,7 @@ class DailyReconciliationService {
 
     final response = await http.post(
       Uri.parse(
-        "http://127.0.0.1:8000/api/open-day",
+        "${ApiConfig.amsApi}/open-day",
       ),
       headers: {
         "Content-Type": "application/json",
@@ -39,7 +40,7 @@ class DailyReconciliationService {
 
     final response = await http.post(
       Uri.parse(
-        "http://127.0.0.1:8000/api/close-day",
+        "${ApiConfig.amsApi}/close-day",
       ),
       headers: {
         "Content-Type": "application/json",

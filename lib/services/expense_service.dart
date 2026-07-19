@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/expense_model.dart';
+import '../../API/config/api_config.dart';
 
 class ExpenseService {
 
@@ -12,7 +13,7 @@ class ExpenseService {
 
     final response = await http.post(
       Uri.parse(
-        "http://127.0.0.1:8000/api/add-expense",
+        "${ApiConfig.amsApi}/add-expense",
       ),
       headers: {
         "Accept": "application/json",
@@ -35,7 +36,7 @@ class ExpenseService {
 
     final response = await http.get(
       Uri.parse(
-        "http://127.0.0.1:8000/api/get-expenses",
+        "${ApiConfig.amsApi}/get-expenses",
       ),
       headers: {
         "Accept": "application/json",
@@ -61,7 +62,7 @@ class ExpenseService {
 
     final response = await http.post(
       Uri.parse(
-        "http://127.0.0.1:8000/api/approve-expense/$expenseId",
+        "${ApiConfig.amsApi}/approve-expense/$expenseId",
       ),
       headers: {
         "Accept": "application/json",
@@ -85,7 +86,7 @@ class ExpenseService {
 
     final response = await http.post(
       Uri.parse(
-        "http://127.0.0.1:8000/api/reject-expense/$expenseId",
+        "${ApiConfig.amsApi}/reject-expense/$expenseId",
       ),
       headers: {
         "Accept": "application/json",

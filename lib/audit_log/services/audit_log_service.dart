@@ -3,9 +3,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/audit_log_model.dart';
+import '../../API/config/api_config.dart';
 
 class AuditLogService {
-  static const String baseUrl = "http://127.0.0.1:8000/api";
+  static const String baseUrl = "${ApiConfig.amsApi}";
 
   Future<List<AuditLogModel>> getAuditLogs(String token) async {
     final response = await http.get(

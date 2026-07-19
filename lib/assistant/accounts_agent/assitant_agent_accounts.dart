@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../transaction/transation_menu_page.dart';
 import '../../transaction/network_transaction_history_page.dart';
+import '../../../API/config/api_config.dart';
 
 class AssitantAgentAccounts extends StatefulWidget {
   final String token;
@@ -307,7 +308,8 @@ class _AssitantAgentAccountsState extends State<AssitantAgentAccounts> {
   Future<void> getNetworkAgentAccounts() async {
     try {
       final response = await http.get(
-        Uri.parse("http://127.0.0.1:8000/api/get-agentsAssistant-accounts"),
+        // Uri.parse("http://127.0.0.1:8000/api/get-agentsAssistant-accounts"),
+         Uri.parse("${ApiConfig.amsApi}/get-agentsAssistant-accounts"),
 
         headers: {
           "Accept": "application/json",

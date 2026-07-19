@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../screens/login_screen.dart';
+import '../API/config/api_config.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -157,8 +158,11 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() => isLoading = true);
 
     try {
+      // https://8168-197-186-8-89.ngrok-free.app 
+      // http://127.0.0.1:8000/api/register-agent
+
       final response = await http.post(
-        Uri.parse("http://127.0.0.1:8000/api/register-agent"),
+        Uri.parse("${ApiConfig.amsApi}/register-agent"),
         headers: {
           "Content-Type": "application/json",
           "Accept": "application/json",

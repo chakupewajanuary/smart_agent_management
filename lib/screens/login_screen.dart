@@ -9,6 +9,7 @@ import '../assistant/assistant_dashboard.dart';
 import '../customer/pages/customer_dashboard.dart';
 import '../reconcile_day/close_day_page.dart';
 import '../reconcile_day/open_day_page.dart' show OpenDayPage;
+import '../API/config/api_config.dart'; // Import the ApiConfig class for API URLs
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -23,6 +24,7 @@ class _LoginPageState extends State<LoginPage> {
 
   String? validUsername;
   String? validPassword;
+  bool isLoading = false;
 
   @override
   Widget build(BuildContext context) {
@@ -173,8 +175,17 @@ class _LoginPageState extends State<LoginPage> {
             height: 48,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
-              onPressed: login,
-              child: const Text("Login"),
+              onPressed: isLoading ? null : login,
+              child: isLoading
+                  ? const SizedBox(
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Text("Login"),
             ),
           ),
 
@@ -201,7 +212,6 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  // 🔥 LOGIN FUNCTION (FIXED)
   Future<void> login() async {
     setState(() {
       validUsername = null;
@@ -220,19 +230,26 @@ class _LoginPageState extends State<LoginPage> {
       setState(() => validPassword = "Password required");
       return;
     }
+    setState(() => isLoading = true);
 
     try {
-      // Check customer login from simulation network API
-      final customerResponse = await http.post(
-        Uri.parse("http://127.0.0.1:8001/api/customer/login"),
+      // ============================
+      // CUSTOMER LOGIN (SIMULATION)
+      // ============================
 
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-        },
+      final customerResponse = await http
+          .post(
+            Uri.parse("${ApiConfig.simulationApi}/customer/login"),
 
-        body: jsonEncode({"phone": username, "password": password}),
-      );
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+              "ngrok-skip-browser-warning": "true",
+            },
+
+            body: jsonEncode({"phone": username, "password": password}),
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (customerResponse.statusCode == 200) {
         final customerData = jsonDecode(customerResponse.body);
@@ -244,7 +261,6 @@ class _LoginPageState extends State<LoginPage> {
 
         Navigator.pushReplacement(
           context,
-
           MaterialPageRoute(
             builder: (_) =>
                 CustomerDashboard(customer: customerData['customer']),
@@ -254,25 +270,27 @@ class _LoginPageState extends State<LoginPage> {
         return;
       }
 
-      // Check agent and assistant login from AMS API
-      final response = await http.post(
-        Uri.parse("http://127.0.0.1:8000/api/login"),
+      // AGENT / ASSISTANT LOGIN (AMS)
 
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-        },
+      final response = await http
+          .post(
+            Uri.parse("${ApiConfig.amsApi}/login"),
 
-        body: jsonEncode({"username": username, "password": password}),
-      );
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+              "ngrok-skip-browser-warning": "true",
+            },
 
-      final data = jsonDecode(response.body);
+            body: jsonEncode({"username": username, "password": password}),
+          )
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
         String nextStep = data['next_step'];
-
         String token = data['token'];
-
         Map user = data['user'];
 
         usernameController.clear();
@@ -280,17 +298,15 @@ class _LoginPageState extends State<LoginPage> {
 
         if (!mounted) return;
 
-        // Navigate user based on required next step
+        // DAY STATUS CHECK
+
         if (nextStep == 'open_day') {
           Navigator.pushReplacement(
             context,
-
             MaterialPageRoute(
               builder: (_) => OpenDayPage(
                 token: token,
-
                 userName: user['username'],
-
                 role: user['role'],
               ),
             ),
@@ -298,22 +314,20 @@ class _LoginPageState extends State<LoginPage> {
         } else if (nextStep == 'close_day') {
           Navigator.pushReplacement(
             context,
-
             MaterialPageRoute(
               builder: (_) => CloseDayPage(
                 token: token,
-
                 userName: user['username'],
-
                 role: user['role'],
               ),
             ),
           );
         } else {
+          // ROLE REDIRECTION
+
           if (user['role'] == 'agent') {
             Navigator.pushReplacement(
               context,
-
               MaterialPageRoute(
                 builder: (_) =>
                     AgentDashboard(token: token, userName: user['username']),
@@ -322,11 +336,9 @@ class _LoginPageState extends State<LoginPage> {
           } else if (user['role'] == 'assistant') {
             Navigator.pushReplacement(
               context,
-
               MaterialPageRoute(
                 builder: (_) => AssistantDashboard(
                   token: token,
-
                   userName: user['username'],
                 ),
               ),
@@ -334,18 +346,28 @@ class _LoginPageState extends State<LoginPage> {
           }
         }
       } else {
+        final data = jsonDecode(response.body);
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(data["message"] ?? "Login failed"),
-
             backgroundColor: Colors.red,
           ),
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text("Error: $e")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Connection Error: $e"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 }

@@ -12,6 +12,7 @@ import '../dashboard/services/dashboard_service.dart';
 import '../dashboard/widgets/statistic_card.dart';
 import '../dashboard/widgets/activity_card.dart';
 import '../audit_log/pages/audit_log_detail_page.dart';
+import '../report/pages/dashboard_summary_page.dart';
 
 class AgentDashboard extends StatefulWidget {
   final String token;
@@ -134,11 +135,10 @@ class _AgentDashboardState extends State<AgentDashboard> {
         ),
 
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search, color: Colors.white),
-            onPressed: () {},
-          ),
-
+          // IconButton(
+          //   icon: const Icon(Icons.search, color: Colors.white),
+          //   onPressed: () {},
+          // ),
           FutureBuilder(
             future: NotificationService().getNotifications(token: widget.token),
 
@@ -169,28 +169,27 @@ class _AgentDashboardState extends State<AgentDashboard> {
                     },
                   ),
 
+                  // Unread notification badge
                   if (unread > 0)
                     Positioned(
-                      right: 8,
-                      top: 8,
-
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 18,
-                        ),
-
-                        decoration: const BoxDecoration(
-                          color: Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-
-                        child: Text(
-                          unread.toString(),
-
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
+                      right: 6,
+                      top: 6,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 20,
+                          height: 20,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            color: Colors.red,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            unread > 99 ? "99+" : unread.toString(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
@@ -236,6 +235,22 @@ class _AgentDashboardState extends State<AgentDashboard> {
                       const SizedBox(height: 20),
 
                       buildQuickAction(
+                        icon: Icons.wifi,
+                        title: "Add Network && Manage",
+                        color: Colors.blue,
+                        onTap: () {
+                          Navigator.pop(context);
+
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => NetworkPage(token: widget.token),
+                            ),
+                          );
+                        },
+                      ),
+
+                      buildQuickAction(
                         icon: Icons.receipt_long,
                         title: "Add Expense && Manage",
                         color: Colors.deepOrange,
@@ -274,22 +289,6 @@ class _AgentDashboardState extends State<AgentDashboard> {
                       ),
 
                       buildQuickAction(
-                        icon: Icons.wifi,
-                        title: "Add Network && Manage",
-                        color: Colors.blue,
-                        onTap: () {
-                          Navigator.pop(context);
-
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => NetworkPage(token: widget.token),
-                            ),
-                          );
-                        },
-                      ),
-
-                      buildQuickAction(
                         icon: Icons.lock_clock,
                         title: "Close Day && Manage",
                         color: Colors.red,
@@ -304,6 +303,22 @@ class _AgentDashboardState extends State<AgentDashboard> {
                                 userName: widget.userName,
                                 role: "agent",
                               ),
+                            ),
+                          );
+                        },
+                      ),
+                      buildQuickAction(
+                        icon: Icons.bar_chart,
+                        title: "View Reports",
+                        color: Colors.deepPurple,
+                        onTap: () {
+                          Navigator.pop(context);
+
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  DashboardSummaryPage(token: widget.token),
                             ),
                           );
                         },

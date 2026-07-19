@@ -9,6 +9,7 @@ import '../services/notification_service.dart';
 import '../audit_log/pages/audit_log_page.dart';
 import '../dashboard/models/assistant_dashboard_model.dart';
 import '../dashboard/services/dashboard_service.dart';
+import '../report/pages/dashboard_summary_page.dart';
 
 class AssistantDashboard extends StatefulWidget {
   final String token;
@@ -131,9 +132,9 @@ class _AssistantDashboardState extends State<AssistantDashboard> {
 
                   if (unread > 0)
                     Positioned(
-                      right: 8,
+                      right: 6,
 
-                      top: 8,
+                      top: 6,
 
                       child: Container(
                         padding: const EdgeInsets.all(4),
@@ -154,17 +155,6 @@ class _AssistantDashboardState extends State<AssistantDashboard> {
                       ),
                     ),
                   SizedBox(width: 8),
-
-                  IconButton(
-                    icon: const Icon(Icons.logout, color: Colors.white),
-
-                    onPressed: () {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(builder: (_) => const LoginPage()),
-                      );
-                    },
-                  ),
                 ],
               );
             },
@@ -174,6 +164,7 @@ class _AssistantDashboardState extends State<AssistantDashboard> {
 
       floatingActionButton: FloatingActionButton(
         backgroundColor: const Color(0xff0A2F35),
+
         foregroundColor: Colors.white,
 
         child: const Icon(Icons.add),
@@ -236,6 +227,22 @@ class _AssistantDashboardState extends State<AssistantDashboard> {
                             MaterialPageRoute(
                               builder: (_) =>
                                   AssitantAgentAccounts(token: widget.token),
+                            ),
+                          );
+                        },
+                      ),
+                      buildQuickAction(
+                        icon: Icons.bar_chart,
+                        title: "View Reports",
+                        color: Colors.deepPurple,
+                        onTap: () {
+                          Navigator.pop(context);
+
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  DashboardSummaryPage(token: widget.token),
                             ),
                           );
                         },
@@ -376,6 +383,22 @@ class _AssistantDashboardState extends State<AssistantDashboard> {
                                     style: const TextStyle(
                                       color: Colors.white70,
                                     ),
+                                  ),
+                                  const SizedBox(width: 20),
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.logout,
+                                      color: Colors.white,
+                                    ),
+
+                                    onPressed: () {
+                                      Navigator.pushReplacement(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => const LoginPage(),
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),

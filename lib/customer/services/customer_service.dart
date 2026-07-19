@@ -1,11 +1,12 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import '../../API/config/api_config.dart';
 
 class CustomerService {
-  final String simulationUrl = "http://127.0.0.1:8001/api";
+  final String simulationUrl = ApiConfig.simulationApi;
 
-  final String localUrl = "http://127.0.0.1:8000/api";
+  final String localUrl = ApiConfig.amsApi;
 
   // customer withdrawal
 
@@ -62,9 +63,9 @@ class CustomerService {
     }
   }
 
-  // ===================================
+
   // SAVE TRANSACTION TO LOCAL SYSTEM
-  // ===================================
+ 
 
   Future<void> saveLocalTransaction({required Map simulationResponse}) async {
     final transaction = simulationResponse['data'];

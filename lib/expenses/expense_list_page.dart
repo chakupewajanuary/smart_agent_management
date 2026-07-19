@@ -25,14 +25,12 @@ class _ExpenseListPageState extends State<ExpenseListPage> {
   void initState() {
     super.initState();
 
-    expensesFuture =
-        expenseService.getExpenses(widget.token);
+    expensesFuture =   expenseService.getExpenses(widget.token);
   }
 
   Future<void> refreshExpenses() async {
     setState(() {
-      expensesFuture =
-          expenseService.getExpenses(widget.token);
+      expensesFuture = expenseService.getExpenses(widget.token);
     });
   }
 

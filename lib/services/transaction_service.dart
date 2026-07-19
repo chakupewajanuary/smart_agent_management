@@ -3,6 +3,7 @@ import '../models/transaction_history_model.dart';
 
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../../API/config/api_config.dart';
 
 class TransactionService {
   // network number format
@@ -65,7 +66,7 @@ class TransactionService {
 
     // communicate to database
     final response = await http.post(
-      Uri.parse("http://127.0.0.1:8001/api/submit-transaction"),
+      Uri.parse("${ApiConfig.simulationApi}/submit-transaction"),
       headers: {
         "Accept": "application/json",
         "Authorization": "Bearer ${request.token}",
@@ -98,7 +99,7 @@ class TransactionService {
     Map<String, dynamic> response,
   ) async {
     await http.post(
-      Uri.parse("http://127.0.0.1:8000/api/save-transaction-history"),
+      Uri.parse("${ApiConfig.amsApi}/save-transaction-history"),
       headers: {
         "Accept": "application/json",
         "Authorization": "Bearer ${request.token}",
@@ -126,7 +127,7 @@ class TransactionService {
   // for customer verification name
   Future<Map<String, dynamic>> verifyCustomer(String phoneNumber) async {
     final response = await http.post(
-      Uri.parse("http://127.0.0.1:8001/api/verify-customer"),
+      Uri.parse("${ApiConfig.simulationApi}/verify-customer"),
       headers: {
         "Accept": "application/json",
         "Content-Type": "application/json",
@@ -150,7 +151,7 @@ class TransactionService {
   }) async {
     final response = await http.get(
       Uri.parse(
-        "http://127.0.0.1:8000/api/network-transactions/$networkAccountId",
+        "${ApiConfig.amsApi}/network-transactions/$networkAccountId",
       ),
       headers: {"Accept": "application/json", "Authorization": "Bearer $token"},
     );
@@ -172,7 +173,7 @@ class TransactionService {
     required int transactionId,
   }) async {
     final response = await http.get(
-      Uri.parse("http://127.0.0.1:8000/api/transaction-details/$transactionId"),
+      Uri.parse("${ApiConfig.amsApi}/transaction-details/$transactionId"),
       headers: {"Accept": "application/json", "Authorization": "Bearer $token"},
     );
 
@@ -192,7 +193,7 @@ class TransactionService {
   }) async {
     // first reverse on simulation database
     final simulationResponse = await http.post(
-      Uri.parse("http://127.0.0.1:8001/api/reverse-transaction"),
+      Uri.parse("${ApiConfig.simulationApi}/reverse-transaction"),
       headers: {
         "Accept": "application/json",
         "Content-Type": "application/json",
@@ -209,7 +210,7 @@ class TransactionService {
 
     // after simulation success update local database
     final localResponse = await http.post(
-      Uri.parse("http://127.0.0.1:8000/api/reverse-transaction-history"),
+      Uri.parse("${ApiConfig.amsApi}/reverse-transaction-history"),
       headers: {
         "Accept": "application/json",
         "Content-Type": "application/json",

@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+import '../../API/config/api_config.dart';
 import '../agent/agent_dashboard.dart';
 import '../assistant/assistant_dashboard.dart';
 
@@ -26,37 +28,33 @@ class _CloseDayPageState extends State<CloseDayPage> {
   final TextEditingController reasonController = TextEditingController();
 
   bool isLoading = false;
-  bool hasDiscrepancy = false;
 
-  // baada ya amount kutumwa na difference kupatikana
+  // Show discrepancy reason after backend detects difference
   bool showReasonOnly = false;
 
   Future<void> closeDay() async {
-    // STEP ONE: KUINGIZA CASH
-    if (!showReasonOnly) {
-      if (cashController.text.trim().isEmpty) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Enter cash")));
-        return;
-      }
-
-      final cash = double.tryParse(cashController.text);
-
-      if (cash == null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Enter valid amount")));
-        return;
-      }
+    // Validate closing cash
+    if (cashController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Enter Closing Cash Balance")),
+      );
+      return;
     }
 
-    // STEP TWO: REASON
+    final cash = double.tryParse(cashController.text);
+
+    if (cash == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Enter valid amount")));
+      return;
+    }
+
+    // Validate discrepancy reason
     if (showReasonOnly && reasonController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Provide discrepancy reason")),
       );
-
       return;
     }
 
@@ -66,7 +64,7 @@ class _CloseDayPageState extends State<CloseDayPage> {
 
     try {
       final response = await http.post(
-        Uri.parse("http://127.0.0.1:8000/api/close-day"),
+        Uri.parse("${ApiConfig.amsApi}/close-day"),
 
         headers: {
           "Content-Type": "application/json",
@@ -75,7 +73,7 @@ class _CloseDayPageState extends State<CloseDayPage> {
         },
 
         body: jsonEncode({
-          "closing_cash_balance": double.parse(cashController.text),
+          "closing_cash_balance": cash,
 
           "discrepancy_reason": reasonController.text.trim(),
         }),
@@ -83,40 +81,39 @@ class _CloseDayPageState extends State<CloseDayPage> {
 
       final data = jsonDecode(response.body);
 
-      if (response.statusCode == 200) {
-        if (data['discrepancy'] == true) {
-          setState(() {
-            showReasonOnly = true;
-            hasDiscrepancy = true;
-          });
+      // Difference found
+      if (response.statusCode == 200 && data["discrepancy"] == true) {
+        setState(() {
+          showReasonOnly = true;
+          isLoading = false;
+        });
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Difference found. Provide reason"),
-
-              backgroundColor: Colors.orange,
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: Colors.orange,
+            content: Text(
+              "Cash difference detected. Please provide the reason.",
             ),
-          );
+          ),
+        );
 
-          return;
-        }
+        return;
+      }
 
+      // Success
+      if (response.statusCode == 200) {
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(data['message'] ?? "Day closed successfully"),
-
             backgroundColor: Colors.green,
+            content: Text(data["message"] ?? "Day closed successfully"),
           ),
         );
-
-        // redirect dashboard
 
         if (widget.role == "agent") {
           Navigator.pushReplacement(
             context,
-
             MaterialPageRoute(
               builder: (_) => AgentDashboard(
                 token: widget.token,
@@ -127,7 +124,6 @@ class _CloseDayPageState extends State<CloseDayPage> {
         } else {
           Navigator.pushReplacement(
             context,
-
             MaterialPageRoute(
               builder: (_) => AssistantDashboard(
                 token: widget.token,
@@ -139,7 +135,7 @@ class _CloseDayPageState extends State<CloseDayPage> {
       } else {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(data['message'] ?? "Failed")));
+        ).showSnackBar(SnackBar(content: Text(data["message"] ?? "Failed")));
       }
     } catch (e) {
       ScaffoldMessenger.of(
@@ -147,9 +143,11 @@ class _CloseDayPageState extends State<CloseDayPage> {
       ).showSnackBar(SnackBar(content: Text("Error: $e")));
     }
 
-    setState(() {
-      isLoading = false;
-    });
+    if (mounted) {
+      setState(() {
+        isLoading = false;
+      });
+    }
   }
 
   @override
@@ -158,113 +156,164 @@ class _CloseDayPageState extends State<CloseDayPage> {
       backgroundColor: const Color(0xFF0A2F35),
 
       body: Center(
-        child: Container(
-          width: 450,
+        child: SingleChildScrollView(
+          child: Container(
+            width: 450,
+            margin: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(24),
 
-          padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+            ),
 
-          decoration: BoxDecoration(
-            color: Colors.white,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
 
-            borderRadius: BorderRadius.circular(15),
-          ),
-
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-
-            children: [
-              const Icon(Icons.lock_clock, size: 60, color: Color(0xFF0A2F35)),
-
-              const SizedBox(height: 10),
-
-              const Text(
-                "CLOSE BUSINESS DAY",
-
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
-
-              const SizedBox(height: 5),
-
-              Text(widget.userName, style: const TextStyle(color: Colors.grey)),
-
-              const SizedBox(height: 20),
-
-              // CASH INPUT
-              if (!showReasonOnly)
-                TextField(
-                  controller: cashController,
-
-                  keyboardType: TextInputType.number,
-
-                  decoration: const InputDecoration(
-                    labelText: "Closing Cash Balance",
-
-                    border: OutlineInputBorder(),
+              children: [
+                // Page icon
+                const CircleAvatar(
+                  radius: 40,
+                  backgroundColor: Color(0x140A2F35),
+                  child: Icon(
+                    Icons.lock_clock,
+                    color: Color(0xFF0A2F35),
+                    size: 42,
                   ),
                 ),
 
-              const SizedBox(height: 15),
+                const SizedBox(height: 20),
 
-              // SWITCH ONLY FIRST STEP
-              if (!showReasonOnly)
-                SwitchListTile(
-                  value: hasDiscrepancy,
-
-                  activeColor: Colors.red,
-
-                  title: const Text("Discrepancy Found?"),
-
-                  onChanged: (value) {
-                    setState(() {
-                      hasDiscrepancy = value;
-                    });
-                  },
+                // Title
+                const Text(
+                  "CLOSE BUSINESS DAY",
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                 ),
 
-              // REASON FIELD
-              if (hasDiscrepancy)
-                Column(
-                  children: [
-                    const SizedBox(height: 10),
+                const SizedBox(height: 6),
 
-                    TextField(
-                      controller: reasonController,
+                Text(
+                  widget.userName,
+                  style: TextStyle(color: Colors.grey.shade700, fontSize: 15),
+                ),
 
-                      maxLines: 3,
+                const SizedBox(height: 30),
 
-                      decoration: const InputDecoration(
-                        labelText: "Discrepancy Reason",
+                // Closing cash
+                TextField(
+                  controller: cashController,
+                  readOnly: showReasonOnly,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
 
-                        border: OutlineInputBorder(),
-                      ),
+                  decoration: InputDecoration(
+                    labelText: "Closing Cash Balance",
+
+                    prefixIcon: const Icon(Icons.payments),
+
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  ],
+
+                    filled: showReasonOnly,
+                    fillColor: Colors.grey.shade100,
+                  ),
                 ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-              SizedBox(
-                width: double.infinity,
+                // Warning message
+                if (showReasonOnly)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
 
-                height: 50,
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade50,
 
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                      borderRadius: BorderRadius.circular(12),
 
-                  onPressed: isLoading ? null : closeDay,
+                      border: Border.all(color: Colors.orange),
+                    ),
 
-                  child: isLoading
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
-                          "CLOSE DAY",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+
+                      children: [
+                        Icon(Icons.warning_amber_rounded, color: Colors.orange),
+
+                        SizedBox(width: 10),
+
+                        Expanded(
+                          child: Text(
+                            "A cash difference has been detected. Please provide the reason before completing the closing process.",
+                            style: TextStyle(height: 1.5),
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+
+                if (showReasonOnly) const SizedBox(height: 20),
+
+                // Reason
+                if (showReasonOnly)
+                  TextField(
+                    controller: reasonController,
+                    maxLines: 4,
+
+                    decoration: InputDecoration(
+                      labelText: "Discrepancy Reason",
+
+                      prefixIcon: const Icon(Icons.edit_note),
+
+                      alignLabelWithHint: true,
+
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+
+                const SizedBox(height: 30),
+
+                // Button
+                SizedBox(
+                  width: double.infinity,
+                  height: 55,
+
+                  child: ElevatedButton(
+                    onPressed: isLoading ? null : closeDay,
+
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+
+                    child: isLoading
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 3,
+                            ),
+                          )
+                        : Text(
+                            showReasonOnly ? "SUBMIT REASON" : "CLOSE DAY",
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -274,9 +323,7 @@ class _CloseDayPageState extends State<CloseDayPage> {
   @override
   void dispose() {
     cashController.dispose();
-
     reasonController.dispose();
-
     super.dispose();
   }
 }

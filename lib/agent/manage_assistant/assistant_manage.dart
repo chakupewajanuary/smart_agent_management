@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../../../API/config/api_config.dart';
 
 class AddAssistant extends StatefulWidget {
   final String token;
@@ -34,7 +35,8 @@ class _AddAssistantState extends State<AddAssistant>
   final TextEditingController _updatePhoneController = TextEditingController();
   final TextEditingController _updatePasswordController = TextEditingController();
 
-  final String baseUrl = "http://127.0.0.1:8000/api";
+  // final String baseUrl = "http://127.0.0.1:8000/api";
+   final String baseUrl = "${ApiConfig.amsApi}";
 
   @override
   void initState() {
@@ -272,7 +274,7 @@ class _AddAssistantState extends State<AddAssistant>
   Future<void> fetchAssistants() async {
     try {
       final response = await http.get(
-        Uri.parse("$baseUrl/assistants"),
+        Uri.parse("${ApiConfig.amsApi}/assistants"),
         headers: {
           "Accept": "application/json",
           "Authorization": "Bearer ${widget.token}",

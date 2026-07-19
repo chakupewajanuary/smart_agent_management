@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import '../agent/agent_dashboard.dart';
 import '../assistant/assistant_dashboard.dart';
+import '../../API/config/api_config.dart';
 
 class OpenDayPage extends StatefulWidget {
   final String token;
@@ -25,7 +26,7 @@ class _OpenDayPageState extends State<OpenDayPage> {
 
     try {
       final response = await http.post(
-        Uri.parse("http://127.0.0.1:8000/api/open-day"),
+        Uri.parse("${ApiConfig.amsApi}/open-day"),
         headers: {
           "Content-Type": "application/json",
           "Accept": "application/json",
